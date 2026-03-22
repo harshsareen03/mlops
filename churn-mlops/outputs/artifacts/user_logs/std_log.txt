@@ -1,0 +1,2 @@
+/bin/bash: /azureml-envs/sklearn-1.0/lib/libtinfo.so.6: no version information available (required by /bin/bash)
+Accuracy: 0.0

@@ -1,0 +1,217 @@
+Predict whether a customer will leave a telecom service
+
+STEP 0: Open Terminal in Project Folder
+
+Make sure you are inside:
+
+```bash
+cd churn-mlops
+```
+
+---
+
+STEP 1: Login & Set Workspace (IMPORTANT)
+
+```bash
+az login
+```
+
+```bash
+az account set --subscription "<YOUR_SUBSCRIPTION_NAME>"
+```
+
+```bash
+az configure --defaults \
+  group=<YOUR_RESOURCE_GROUP> \
+  workspace=<YOUR_WORKSPACE_NAME>
+```
+
+---
+
+Install Azure ML Extension
+
+```bash
+az extension add -n ml
+```
+
+---
+
+Verify Workspace
+
+```bash
+az ml workspace show
+```
+
+---
+
+Create Compute Cluster
+
+```bash
+az ml compute create \
+  --name churn-cluster \
+  --type amlcompute \
+  --size Standard_DS3_v2 \
+  --min-instances 0 \
+  --max-instances 2
+```
+
+---
+
+Wait Until Ready
+
+```bash
+az ml compute list -o table
+```
+
+Wait until:
+
+```
+churn-cluster   AmlCompute   Succeeded
+```
+
+---
+
+ Submit Training Job
+
+```bash
+az ml job create --file pipeline/train_pipeline.yml
+```
+
+This will:
+
+* Upload code
+* Run `train.py`
+* Generate model
+
+---
+
+STEP 7: Check Job Status
+
+```bash
+az ml job list -o table
+```
+
+Get job name, then:
+
+```bash
+az ml job show --name <JOB_NAME>
+```
+
+---
+STEP 8: Register Model
+
+After job completes, make sure `model.pkl` exists, then:
+
+```bash
+az ml model create \
+  --name churn-model \
+  --path src/model.pkl
+```
+
+---
+
+STEP 9: Create Endpoint
+
+```bash
+az ml online-endpoint create \
+  --name churn-endpoint \
+  --auth-mode key
+```
+
+---
+
+STEP 10: Deploy Model (IMPORTANT)
+
+```bash
+az ml online-deployment create \
+  --name blue \
+  --endpoint churn-endpoint \
+  --model churn-model:1 \
+  --code-path ./src \
+  --scoring-script score.py \
+  --instance-type Standard_DS3_v2 \
+  --instance-count 1 \
+  --all-traffic
+```
+
+---
+
+STEP 11: Get Endpoint Key
+
+```bash
+az ml online-endpoint get-credentials \
+  --name churn-endpoint
+```
+
+---
+
+STEP 12: Test Endpoint
+
+Create file:
+
+`sample.json`
+
+```json
+{
+  "data": [[45, 12, 70.5, 1, 0, 1]]
+}
+```
+
+---
+
+Run:
+
+```bash
+az ml online-endpoint invoke \
+  --name churn-endpoint \
+  --request-file sample.json
+```
+
+---
+
+ STEP 13: Monitor Endpoint
+
+```bash
+az ml online-endpoint show --name churn-endpoint
+```
+
+---
+
+STEP 14: Re-run Training (CI/CD Simulation)
+
+```bash
+az ml job create --file pipeline/train_pipeline.yml
+```
+
+---
+
+ FULL FLOW (What You Just Ran)
+
+```text
+Login → Setup → Compute → Train → Register → Deploy → Test → Monitor
+```
+
+---
+
+Common Errors (Quick Fix)
+
+| Error             | Fix            |
+| ----------------- | -------------- |
+| Compute not found | Create cluster |
+| Model not found   | Check path     |
+| Deployment fails  | Check score.py |
+| Auth error        | az login       |
+
+---
+
+Final Result
+
+You now have:
+
+✔ Training pipeline
+✔ Compute cluster
+✔ Registered model
+✔ Live API endpoint
+✔ Monitoring ready
+
+

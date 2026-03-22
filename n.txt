@@ -1,0 +1,20 @@
+churn-mlops/
+│
+├── data/
+│   └── Telco-Customer-Churn.csv
+│
+├── src/
+│   ├── train.py
+│   ├── score.py
+│   ├── preprocess.py
+│
+├── environment/
+│   └── conda.yml
+│
+├── pipeline/
+│   └── train_pipeline.yml
+│
+├── .github/workflows/
+│   └── azureml.yml
+│
+└── requirements.txt

@@ -1,0 +1,23 @@
+/bin/bash: /azureml-envs/sklearn-1.0/lib/libtinfo.so.6: no version information available (required by /bin/bash)
+Traceback (most recent call last):
+  File "train.py", line 9, in <module>
+    data = load_data("../data/Telco-Customer-Churn.csv")
+  File "/mnt/azureml/cr/j/5cf16f711456493ab94049acccb3fd01/exe/wd/preprocess.py", line 4, in load_data
+    data = pd.read_csv(path)
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/util/_decorators.py", line 311, in wrapper
+    return func(*args, **kwargs)
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/parsers/readers.py", line 586, in read_csv
+    return _read(filepath_or_buffer, kwds)
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/parsers/readers.py", line 482, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/parsers/readers.py", line 811, in __init__
+    self._engine = self._make_engine(self.engine)
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/parsers/readers.py", line 1040, in _make_engine
+    return mapping[engine](self.f, **self.options)  # type: ignore[call-arg]
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/parsers/c_parser_wrapper.py", line 51, in __init__
+    self._open_handles(src, kwds)
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/parsers/base_parser.py", line 222, in _open_handles
+    self.handles = get_handle(
+  File "/azureml-envs/sklearn-1.0/lib/python3.8/site-packages/pandas/io/common.py", line 702, in get_handle
+    handle = open(
+FileNotFoundError: [Errno 2] No such file or directory: '../data/Telco-Customer-Churn.csv'
