@@ -129,7 +129,7 @@ az ml online-deployment create \
   --model churn-model:1 \
   --code-path ./src \
   --scoring-script score.py \
-  --instance-type Standard_DS3_v2 \
+  --instance-type Standard_DS11_v2  \
   --instance-count 1 \
   --all-traffic
 ```

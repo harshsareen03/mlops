@@ -1,0 +1,94 @@
+name: Azure ML CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  train-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Checkout repository
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    # 2. Login to Azure
+    - name: Azure Login
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    # 3. Install Azure ML CLI
+    - name: Install Azure ML extension
+      run: |
+        az extension add -n ml -y
+
+    # 4. Set defaults (VERY IMPORTANT)
+    - name: Set Azure ML workspace
+      run: |
+        az configure --defaults \
+          group=${{ secrets.RESOURCE_GROUP }} \
+          workspace=${{ secrets.WORKSPACE_NAME }}
+
+    # 5. Submit training job
+    - name: Submit training job
+      id: train_job
+      run: |
+        JOB_NAME=$(az ml job create \
+          --file pipeline/train_pipeline.yml \
+          --query name -o tsv)
+
+        echo "JOB_NAME=$JOB_NAME" >> $GITHUB_ENV
+
+    # 6. Wait for job completion
+    - name: Wait for job to complete
+      run: |
+        az ml job show --name $JOB_NAME --query status -o tsv
+
+        STATUS=$(az ml job show --name $JOB_NAME --query status -o tsv)
+
+        while [[ "$STATUS" != "Completed" ]]; do
+          echo "Current status: $STATUS"
+          sleep 30
+          STATUS=$(az ml job show --name $JOB_NAME --query status -o tsv)
+        done
+
+        echo "Job completed"
+
+    # 7. Download model artifact
+    - name: Download model
+      run: |
+        az ml job download \
+          --name $JOB_NAME \
+          --download-path ./outputs
+
+    # 8. Register model
+    - name: Register model
+      run: |
+        MODEL_PATH=$(find outputs -name "model.pkl" | head -n 1)
+
+        az ml model create \
+          --name fraud-model \
+          --path $MODEL_PATH
+
+    # 9. Create endpoint (if not exists)
+    - name: Create endpoint
+      run: |
+        az ml online-endpoint create \
+          --name fraud-endpoint \
+          --auth-mode key || true
+
+    # 10. Deploy model
+    - name: Deploy model
+      run: |
+        az ml online-deployment create \
+          --name blue \
+          --endpoint fraud-endpoint \
+          --model fraud-model:1 \
+          --code-path ./src \
+          --scoring-script score.py \
+          --instance-type Standard_DS2_v2 \
+          --instance-count 1 \
+          --all-traffic
